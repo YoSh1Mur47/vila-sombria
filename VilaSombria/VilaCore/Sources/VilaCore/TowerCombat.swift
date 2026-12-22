@@ -4,7 +4,7 @@ extension NightSim {
     }
 
     func damage(of tower: Tower) -> Double {
-        economy.damage(tower.kind, level: tower.level) * (tower.hasVillager ? 1 : 0.5)
+        economy.damage(tower.kind, level: tower.level) * (tower.hasVillager ? 1 : 0.5) * profile.damageFactor
     }
 
     /// O inimigo ao alcance que está mais perto do sino.

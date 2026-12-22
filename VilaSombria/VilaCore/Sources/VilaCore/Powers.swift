@@ -43,7 +43,7 @@ extension NightSim {
     }
 
     func powerCooldown(of tower: Tower) -> Double {
-        economy.balance.towers[tower.kind]!.powerCooldown
+        economy.balance.towers[tower.kind]!.powerCooldown * profile.cooldownFactor
     }
 
     private func stun(around center: Vec2, radius: Double, seconds: Double) {
