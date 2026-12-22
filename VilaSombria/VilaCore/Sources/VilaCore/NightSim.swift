@@ -1,0 +1,127 @@
+public enum Route: Sendable { case main, giant }
+
+public struct Enemy: Sendable {
+    public let id: Int
+    public let kind: EnemyKind
+    public let route: Route
+    public internal(set) var hp, maxHP, distance, speed: Double
+    public internal(set) var stunLeft = 0.0
+}
+
+public enum NightEvent: Equatable, Sendable {
+    case spawned(Int), died(Int), reachedBell(Int), raised(Int)
+    case shot(lot: Int, target: Vec2)
+    case villagerDied(lot: Int), powerUsed(lot: Int), silenced(lot: Int)
+}
+
+public enum NightOutcome: Sendable { case won, lost }
+
+/// Uma noite de batalha. Avança em passos fixos e não sabe nada de gráficos.
+public final class NightSim {
+    public static let step = 1.0 / 60
+    public static let maxAlive = 80
+
+    public internal(set) var run: RunState
+    public internal(set) var enemies: [Enemy] = []
+    public private(set) var outcome: NightOutcome?
+    public private(set) var time = 0.0
+    public let map: GameMap
+    public let wave: Wave
+
+    let economy: Economy
+    let profile: Profile
+    /// Tempo até ao próximo disparo de cada terreno.
+    var reload = Array(repeating: 0.0, count: RunState.lotCount)
+    var events: [NightEvent] = []
+    private var nextSpawn = 0
+    private var nextID = 0
+
+    public init(run: RunState, profile: Profile, balance: Balance, map: GameMap, wave: Wave) {
+        self.run = run
+        self.run.isNight = true
+        self.profile = profile
+        self.map = map
+        self.wave = wave
+        economy = Economy(balance: balance)
+    }
+
+    @discardableResult
+    public func tick() -> [NightEvent] {
+        guard outcome == nil else { return [] }
+        events.removeAll(keepingCapacity: true)
+        spawnDue()
+        moveEnemies()
+        fireTowers()
+        removeDead()
+        checkOutcome()
+        time += Self.step
+        return events
+    }
+
+    public func path(_ route: Route) -> Path {
+        route == .main ? map.mainPath : map.giantPath
+    }
+
+    public func position(of enemy: Enemy) -> Vec2 {
+        path(enemy.route).position(at: enemy.distance)
+    }
+
+    /// Distância que falta até ao sino.
+    func remaining(_ enemy: Enemy) -> Double {
+        path(enemy.route).length - enemy.distance
+    }
+
+    @discardableResult
+    func addEnemy(_ kind: EnemyKind, distance: Double = 0, hp: Double, route: Route = .main) -> Int {
+        nextID += 1
+        enemies.append(Enemy(
+            id: nextID, kind: kind, route: route, hp: hp, maxHP: hp, distance: distance,
+            speed: economy.balance.enemies[kind]!.speed
+        ))
+        return nextID
+    }
+
+    private func spawnDue() {
+        while nextSpawn < wave.spawns.count, wave.spawns[nextSpawn].time <= time, enemies.count < Self.maxAlive {
+            let kind = wave.spawns[nextSpawn].kind
+            nextSpawn += 1
+            events.append(.spawned(addEnemy(kind, hp: economy.enemyHP(kind, night: run.night))))
+        }
+    }
+
+    private func moveEnemies() {
+        for i in enemies.indices {
+            if enemies[i].stunLeft > 0 {
+                enemies[i].stunLeft -= Self.step
+                continue
+            }
+            enemies[i].distance += enemies[i].speed * Self.step
+        }
+        for enemy in enemies where remaining(enemy) <= 0 && enemy.hp > 0 {
+            run.bellLives = enemy.kind.isBoss ? 0 : max(0, run.bellLives - 1)
+            events.append(.reachedBell(enemy.id))
+        }
+        enemies.removeAll { remaining($0) <= 0 && $0.hp > 0 }
+    }
+
+    private func removeDead() {
+        for enemy in enemies where enemy.hp <= 0 {
+            run.earn(economy.enemyGold(enemy.kind, night: run.night))
+            run.score += 10 * run.night * (enemy.kind.isBoss ? 10 : 1)
+            if enemy.kind.isBoss { run.bossesKilled += 1 }
+            events.append(.died(enemy.id))
+        }
+        enemies.removeAll { $0.hp <= 0 }
+    }
+
+    private func checkOutcome() {
+        if run.bellLives <= 0 {
+            outcome = .lost
+        } else if nextSpawn == wave.spawns.count, enemies.isEmpty, !wave.spawns.isEmpty {
+            outcome = .won
+            run.earn(economy.nightBonus(night: run.night))
+            run.night += 1
+            run.isNight = false
+        }
+    }
+}
