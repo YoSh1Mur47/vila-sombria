@@ -6,6 +6,12 @@ public struct Enemy: Sendable {
     public let route: Route
     public internal(set) var hp, maxHP, distance, speed: Double
     public internal(set) var stunLeft = 0.0
+    /// Levantado dos mortos: não volta a levantar-se nem dá ouro ou pontos.
+    public internal(set) var isRaised = false
+    /// Contagem para a próxima habilidade (necromante, dragão).
+    var abilityLeft = 0.0
+    /// Terreno que o carniçal está a atacar e tempo que falta.
+    var biting: (lot: Int, left: Double)?
 }
 
 public enum NightEvent: Equatable, Sendable {
@@ -33,6 +39,8 @@ public final class NightSim {
     /// Tempo até ao próximo disparo de cada terreno.
     var reload = Array(repeating: 0.0, count: RunState.lotCount)
     var events: [NightEvent] = []
+    public internal(set) var fires: [Fire] = []
+    var corpses: [Corpse] = []
     private var nextSpawn = 0
     private var nextID = 0
 
@@ -48,13 +56,15 @@ public final class NightSim {
     @discardableResult
     public func tick() -> [NightEvent] {
         guard outcome == nil else { return [] }
-        events.removeAll(keepingCapacity: true)
         spawnDue()
         moveEnemies()
+        useAbilities()
         fireTowers()
+        burn()
         removeDead()
         checkOutcome()
         time += Self.step
+        defer { events.removeAll(keepingCapacity: true) }
         return events
     }
 
@@ -76,7 +86,7 @@ public final class NightSim {
         nextID += 1
         enemies.append(Enemy(
             id: nextID, kind: kind, route: route, hp: hp, maxHP: hp, distance: distance,
-            speed: economy.balance.enemies[kind]!.speed
+            speed: economy.balance.enemies[kind]!.speed, abilityLeft: Self.abilityInterval(kind)
         ))
         return nextID
     }
@@ -95,6 +105,7 @@ public final class NightSim {
                 enemies[i].stunLeft -= Self.step
                 continue
             }
+            if stopsToBite(i) { continue }
             enemies[i].distance += enemies[i].speed * Self.step
         }
         for enemy in enemies where remaining(enemy) <= 0 && enemy.hp > 0 {
@@ -106,10 +117,14 @@ public final class NightSim {
 
     private func removeDead() {
         for enemy in enemies where enemy.hp <= 0 {
+            events.append(.died(enemy.id))
+            if enemy.isRaised { continue }
             run.earn(economy.enemyGold(enemy.kind, night: run.night))
             run.score += 10 * run.night * (enemy.kind.isBoss ? 10 : 1)
             if enemy.kind.isBoss { run.bossesKilled += 1 }
-            events.append(.died(enemy.id))
+            if enemy.kind == .skeleton {
+                corpses.append(Corpse(distance: enemy.distance, route: enemy.route, maxHP: enemy.maxHP))
+            }
         }
         enemies.removeAll { $0.hp <= 0 }
     }

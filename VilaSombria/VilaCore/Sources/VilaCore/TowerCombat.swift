@@ -26,6 +26,36 @@ extension NightSim {
     }
 
     private func attack(with tower: Tower, target: Int) {
-        enemies[target].hp -= damage(of: tower)
+        let stats = economy.balance.towers[tower.kind]!
+        let center = position(of: enemies[target])
+        switch tower.kind {
+        case .archers, .holyLight, .cannon:
+            hit(target, damage(of: tower), from: tower.kind)
+        case .catapult:
+            hitAll(around: center, radius: stats.splash, damage(of: tower), from: .catapult)
+        case .fireBarrels:
+            fires.append(Fire(center: center, radius: stats.splash, damagePerSecond: damage(of: tower), left: 3))
+        }
+    }
+
+    func hit(_ i: Int, _ amount: Double, from kind: TowerKind) {
+        enemies[i].hp -= amount * enemies[i].kind.damageTaken(from: kind)
+    }
+
+    func hitAll(around center: Vec2, radius: Double, _ amount: Double, from kind: TowerKind) {
+        for i in enemies.indices where position(of: enemies[i]).distance(to: center) <= radius {
+            hit(i, amount, from: kind)
+        }
+    }
+
+    /// Fogos sobrepostos não somam: conta só o mais forte.
+    func burn() {
+        for i in enemies.indices {
+            let spot = position(of: enemies[i])
+            let strongest = fires.filter { $0.center.distance(to: spot) <= $0.radius }.map(\.damagePerSecond).max()
+            if let strongest { hit(i, strongest * Self.step, from: .fireBarrels) }
+        }
+        for i in fires.indices { fires[i].left -= Self.step }
+        fires.removeAll { $0.left <= 0 }
     }
 }
