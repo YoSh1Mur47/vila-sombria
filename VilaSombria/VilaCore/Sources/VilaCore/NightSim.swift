@@ -38,6 +38,8 @@ public final class NightSim {
     let profile: Profile
     /// Tempo até ao próximo disparo de cada terreno.
     var reload = Array(repeating: 0.0, count: RunState.lotCount)
+    /// Tempo até o poder de cada terreno voltar a estar pronto.
+    var powerReload = Array(repeating: 0.0, count: RunState.lotCount)
     var events: [NightEvent] = []
     public internal(set) var fires: [Fire] = []
     var corpses: [Corpse] = []

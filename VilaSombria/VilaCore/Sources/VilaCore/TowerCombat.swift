@@ -17,6 +17,7 @@ extension NightSim {
     func fireTowers() {
         for lot in run.lots.indices {
             reload[lot] = max(0, reload[lot] - Self.step)
+            powerReload[lot] = max(0, powerReload[lot] - Self.step)
             guard let tower = run.lots[lot], reload[lot] <= 0,
                   let target = target(lot: lot, range: range(of: tower)) else { continue }
             reload[lot] = economy.balance.towers[tower.kind]!.interval
