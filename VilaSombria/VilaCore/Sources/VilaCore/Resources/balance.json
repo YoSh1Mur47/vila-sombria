@@ -1,1 +1,114 @@
-{}
+{
+  "startingGold": 100,
+  "nightBonus": 40,
+  "villagerCost": 20,
+  "growth": {
+    "damage": 1.1,
+    "upgradeCost": 1.16,
+    "enemyHP": 1.13,
+    "gold": 1.1
+  },
+  "towers": {
+    "archers": {
+      "cost": 50,
+      "damage": 8,
+      "interval": 0.6,
+      "range": 150,
+      "splash": 0,
+      "powerCooldown": 18,
+      "unlockNight": 1
+    },
+    "catapult": {
+      "cost": 90,
+      "damage": 30,
+      "interval": 2.4,
+      "range": 230,
+      "splash": 45,
+      "powerCooldown": 25,
+      "unlockNight": 2
+    },
+    "holyLight": {
+      "cost": 110,
+      "damage": 3,
+      "interval": 0.2,
+      "range": 120,
+      "splash": 0,
+      "powerCooldown": 25,
+      "unlockNight": 4
+    },
+    "cannon": {
+      "cost": 150,
+      "damage": 70,
+      "interval": 2.0,
+      "range": 160,
+      "splash": 0,
+      "powerCooldown": 28,
+      "unlockNight": 6
+    },
+    "fireBarrels": {
+      "cost": 140,
+      "damage": 6,
+      "interval": 3.0,
+      "range": 140,
+      "splash": 40,
+      "powerCooldown": 30,
+      "unlockNight": 8
+    }
+  },
+  "enemies": {
+    "skeleton": {
+      "hp": 40,
+      "speed": 45,
+      "gold": 4,
+      "firstNight": 1
+    },
+    "wolf": {
+      "hp": 28,
+      "speed": 90,
+      "gold": 4,
+      "firstNight": 2
+    },
+    "ghoul": {
+      "hp": 70,
+      "speed": 50,
+      "gold": 7,
+      "firstNight": 4
+    },
+    "blackKnight": {
+      "hp": 150,
+      "speed": 32,
+      "gold": 11,
+      "firstNight": 6
+    },
+    "spectre": {
+      "hp": 60,
+      "speed": 55,
+      "gold": 9,
+      "firstNight": 8
+    },
+    "necromancer": {
+      "hp": 90,
+      "speed": 38,
+      "gold": 14,
+      "firstNight": 12
+    },
+    "undeadKing": {
+      "hp": 1500,
+      "speed": 22,
+      "gold": 150,
+      "firstNight": 10
+    },
+    "giant": {
+      "hp": 2200,
+      "speed": 20,
+      "gold": 200,
+      "firstNight": 20
+    },
+    "dragon": {
+      "hp": 1800,
+      "speed": 34,
+      "gold": 250,
+      "firstNight": 30
+    }
+  }
+}
