@@ -18,7 +18,7 @@ final class PowersTests: XCTestCase {
         let sim = try NightSim.make(towers: [0: tower(.catapult)])
         let id = sim.place(.skeleton, at: 150, frozen: false), boss = sim.place(.undeadKing, at: 100, frozen: false)
         XCTAssertTrue(sim.activatePower(lot: 0))
-        XCTAssertEqual(sim.enemy(id)!.hp, 910)
+        XCTAssertEqual(sim.enemy(id)!.hp, 892)
         XCTAssertEqual(sim.enemy(id)!.stunLeft, 2)
         XCTAssertEqual(sim.enemy(boss)!.stunLeft, 1)
         sim.run(seconds: 1.9)
@@ -38,7 +38,7 @@ final class PowersTests: XCTestCase {
     }
 
     func testCannonShotGoesAlongTheQueue() throws {
-        XCTAssertEqual(try hpAfterPower(.cannon, enemiesAt: [200, 110, 105]), [650, 650, 1000])
+        XCTAssertEqual(try hpAfterPower(.cannon, enemiesAt: [200, 110, 105]), [725, 725, 1000])
     }
 
     func testWallOfFireBurnsForSixSeconds() throws {
@@ -47,8 +47,8 @@ final class PowersTests: XCTestCase {
         XCTAssertTrue(sim.activatePower(lot: 0))
         sim.run.lots[0] = nil
         sim.run(seconds: 10)
-        XCTAssertEqual(sim.enemy(id)!.hp, 892, accuracy: 0.5)
-        XCTAssertEqual(sim.enemy(side)!.hp, 892, accuracy: 0.5)
+        XCTAssertEqual(sim.enemy(id)!.hp, 568, accuracy: 1.5)
+        XCTAssertEqual(sim.enemy(side)!.hp, 568, accuracy: 1.5)
         XCTAssertEqual(sim.enemy(far)!.hp, 1000)
     }
 

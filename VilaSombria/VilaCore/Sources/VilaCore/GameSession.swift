@@ -49,6 +49,11 @@ public final class GameSession {
         (profile, run) = store.load()
     }
 
+    /// Torres disponíveis; numa partida de teste, todas.
+    public var unlocked: Set<TowerKind> {
+        run?.isTest == true ? Set(TowerKind.allCases) : profile.unlocked
+    }
+
     public var canContinue: Bool { run != nil }
 
     public var nextWave: Wave? {
@@ -59,7 +64,7 @@ public final class GameSession {
 
     /// Começa do zero. Uma partida a meio conta como terminada e paga as suas almas.
     public func newRun() {
-        if let run { profile.finish(run) }
+        if let run, run.isTest != true { profile.finish(run) }
         run = profile.newRun(seed: makeSeed(), balance: economy.balance)
         save()
         startDay()
@@ -95,7 +100,7 @@ public final class GameSession {
 
     @discardableResult
     public func build(_ kind: TowerKind, lot: Int) -> Bool {
-        act { try $0.build(kind, lot: lot, unlocked: profile.unlocked, economy: economy) }
+        act { try $0.build(kind, lot: lot, unlocked: unlocked, economy: economy) }
     }
 
     @discardableResult
@@ -105,7 +110,7 @@ public final class GameSession {
 
     @discardableResult
     public func swap(lot: Int, to kind: TowerKind) -> Bool {
-        act { try $0.swap(lot: lot, to: kind, unlocked: profile.unlocked, economy: economy) }
+        act { try $0.swap(lot: lot, to: kind, unlocked: unlocked, economy: economy) }
     }
 
     @discardableResult
@@ -113,12 +118,12 @@ public final class GameSession {
         act { try $0.replaceVillager(lot: lot, economy: economy) }
     }
 
-    /// Atalho para experimentar bosses; a app só o mostra em versões de teste.
+    /// Atalho para experimentar bosses, só nas versões de teste. A partida deixa de contar para o progresso.
     public func jump(toNight night: Int, gold: Double) {
         guard screen == .day else { return }
         run?.night = night
         run?.gold = gold
-        profile.unlock(reaching: night, balance: economy.balance)
+        run?.isTest = true
         refreshNumbers()
         save()
     }
@@ -177,17 +182,18 @@ public final class GameSession {
     private func finishNight(_ after: RunState) {
         guard let before = run else { return }
         run = after
-        let unlocked = profile.unlock(reaching: after.night, balance: economy.balance)
+        let new = after.isTest == true ? [] : profile.unlock(reaching: after.night, balance: economy.balance)
         save()
         screen = .nightResult(NightResult(
             night: before.night, goldEarned: after.gold - before.gold,
-            livesLost: before.bellLives - after.bellLives, unlocked: unlocked
+            livesLost: before.bellLives - after.bellLives, unlocked: new
         ))
     }
 
     private func endRun(_ last: RunState) {
-        let isRecord = last.night > profile.bestNight
-        let souls = profile.finish(last)
+        let counts = last.isTest != true
+        let isRecord = counts && last.night > profile.bestNight
+        let souls = counts ? profile.finish(last) : 0
         run = nil
         sim = nil
         isPaused = false

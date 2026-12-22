@@ -2,9 +2,12 @@
 public struct AutoPlayer: Sendable {
     private let balance: Balance
     private let economy: Economy
+    /// Torre desejada em cada terreno; sem plano, compra a mais cara que puder.
+    private let plan: [TowerKind]?
 
-    public init(balance: Balance) {
+    public init(balance: Balance, plan: [TowerKind]? = nil) {
         self.balance = balance
+        self.plan = plan
         economy = Economy(balance: balance)
     }
 
@@ -30,7 +33,10 @@ public struct AutoPlayer: Sendable {
 
     private func spend(_ run: inout RunState, unlocked: Set<TowerKind>) {
         for lot in run.lots.indices { try? run.replaceVillager(lot: lot, economy: economy) }
-        while let lot = run.lots.firstIndex(where: { $0 == nil }) {
+        if let plan {
+            guard follow(plan, &run, unlocked: unlocked) else { return }
+        }
+        while plan == nil, let lot = run.lots.firstIndex(where: { $0 == nil }) {
             let affordable = TowerKind.allCases
                 .filter { unlocked.contains($0) && economy.buildCost($0) <= run.gold }
                 .max { economy.buildCost($0) < economy.buildCost($1) }
@@ -38,6 +44,26 @@ public struct AutoPlayer: Sendable {
             try? run.build(affordable, lot: lot, unlocked: unlocked, economy: economy)
         }
         while let lot = cheapestUpgrade(run), (try? run.upgrade(lot: lot, economy: economy)) != nil {}
+    }
+
+    /// Constrói pela ordem do plano. Devolve `true` quando já só falta melhorar.
+    private func follow(_ plan: [TowerKind], _ run: inout RunState, unlocked: Set<TowerKind>) -> Bool {
+        for (lot, kind) in plan.enumerated() where run.lots[lot]?.kind != kind {
+            let isDone: Bool
+            if run.lots[lot] == nil {
+                isDone = (try? run.build(kind, lot: lot, unlocked: unlocked, economy: economy)) != nil
+            } else {
+                isDone = (try? run.swap(lot: lot, to: kind, unlocked: unlocked, economy: economy)) != nil
+            }
+            if isDone { continue }
+            // Sem ouro para a primeira torre, começa com arqueiros.
+            if run.lots.allSatisfy({ $0 == nil }) {
+                while let empty = run.lots.firstIndex(where: { $0 == nil }),
+                      (try? run.build(.archers, lot: empty, unlocked: unlocked, economy: economy)) != nil {}
+            }
+            return false
+        }
+        return true
     }
 
     private func cheapestUpgrade(_ run: RunState) -> Int? {

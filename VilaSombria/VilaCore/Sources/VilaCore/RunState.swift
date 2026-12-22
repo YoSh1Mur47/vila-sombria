@@ -22,6 +22,8 @@ public struct RunState: Codable, Equatable, Sendable {
     public var lots: [Tower?]
     public var seed: UInt64
     public var isNight = false
+    /// Partida de teste: não conta para o progresso. Opcional para ler ficheiros antigos.
+    public var isTest: Bool?
 
     public init(gold: Double, bellLives: Int, seed: UInt64) {
         self.gold = gold

@@ -58,4 +58,31 @@ final class BalanceTests: XCTestCase {
         XCTAssertEqual(sim.outcome, .won)
         XCTAssertTrue((90...180).contains(sim.time), "\(sim.time)")
     }
+
+    /// Mediana de noites com uma torre escolhida para cada terreno e tudo desbloqueado.
+    private func median(_ plan: [TowerKind], balance: Balance, seeds: Int = 9) -> Int {
+        var nights = Array(repeating: 0, count: seeds)
+        let lock = NSLock()
+        DispatchQueue.concurrentPerform(iterations: seeds) { i in
+            let run = AutoPlayer(balance: balance, plan: plan).playRun(profile: .test, seed: UInt64(i + 1), maxNight: 100)
+            lock.lock()
+            nights[i] = run.night
+            lock.unlock()
+        }
+        return nights.sorted()[seeds / 2]
+    }
+
+    func testNoTowerIsATrapAndMixingPaysOff() throws {
+        let balance = try Balance.load()
+        func with(_ kind: TowerKind) -> [TowerKind] { [.cannon, .cannon, kind, .cannon, kind, .cannon, kind, .cannon] }
+        let cannons = median(with(.cannon), balance: balance)
+        let barrels = median(with(.fireBarrels), balance: balance), light = median(with(.holyLight), balance: balance)
+        let mixed = median([.cannon, .catapult, .fireBarrels, .holyLight, .catapult, .fireBarrels, .holyLight, .cannon], balance: balance)
+        let alone = [TowerKind.catapult, .holyLight, .fireBarrels].map { median(Array(repeating: $0, count: 8), balance: balance) }
+        print("equilíbrio: canhões \(cannons), +barris \(barrels), +luz \(light), mistura \(mixed), só catapulta/luz/barris \(alone)")
+        XCTAssertGreaterThanOrEqual(barrels, cannons - 2)
+        XCTAssertGreaterThanOrEqual(light, cannons - 2)
+        XCTAssertGreaterThanOrEqual(mixed, cannons)
+        for nights in alone { XCTAssertGreaterThan(nights, 10) }
+    }
 }

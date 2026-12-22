@@ -20,7 +20,7 @@
     },
     "catapult": {
       "cost": 90,
-      "damage": 30,
+      "damage": 36,
       "interval": 2.4,
       "range": 230,
       "splash": 45,
@@ -29,7 +29,7 @@
     },
     "holyLight": {
       "cost": 110,
-      "damage": 3,
+      "damage": 8,
       "interval": 0.2,
       "range": 120,
       "splash": 0,
@@ -38,7 +38,7 @@
     },
     "cannon": {
       "cost": 150,
-      "damage": 70,
+      "damage": 55,
       "interval": 2.0,
       "range": 160,
       "splash": 0,
@@ -47,7 +47,7 @@
     },
     "fireBarrels": {
       "cost": 140,
-      "damage": 6,
+      "damage": 24,
       "interval": 3.0,
       "range": 140,
       "splash": 40,

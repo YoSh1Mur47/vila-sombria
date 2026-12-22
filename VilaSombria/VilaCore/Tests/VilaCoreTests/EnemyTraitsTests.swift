@@ -14,19 +14,19 @@ final class EnemyTraitsTests: XCTestCase {
         let sim = try NightSim.make(towers: [0: tower(.catapult)])
         let front = sim.place(.skeleton, at: 150), close = sim.place(.skeleton, at: 110), far = sim.place(.skeleton, at: 100)
         sim.tick()
-        XCTAssertEqual([front, close, far].map { sim.enemy($0)!.hp }, [970, 970, 1000])
+        XCTAssertEqual([front, close, far].map { sim.enemy($0)!.hp }, [964, 964, 1000])
     }
 
     func testArmour() throws {
         XCTAssertEqual(try oneShot(.archers, on: .blackKnight), 2, accuracy: 0.001)
-        XCTAssertEqual(try oneShot(.catapult, on: .blackKnight), 18, accuracy: 0.001)
-        XCTAssertEqual(try oneShot(.cannon, on: .blackKnight), 70, accuracy: 0.001)
+        XCTAssertEqual(try oneShot(.catapult, on: .blackKnight), 21.6, accuracy: 0.001)
+        XCTAssertEqual(try oneShot(.cannon, on: .blackKnight), 55, accuracy: 0.001)
     }
 
     func testSpectreOnlyFearsHolyLight() throws {
-        XCTAssertEqual(try oneShot(.cannon, on: .spectre), 35, accuracy: 0.001)
+        XCTAssertEqual(try oneShot(.cannon, on: .spectre), 27.5, accuracy: 0.001)
         XCTAssertEqual(try oneShot(.archers, on: .spectre), 4, accuracy: 0.001)
-        XCTAssertEqual(try oneShot(.holyLight, on: .spectre), 3, accuracy: 0.001)
+        XCTAssertEqual(try oneShot(.holyLight, on: .spectre), 8, accuracy: 0.001)
     }
 
     func testFireBurnsOverTimeAndDoesNotStack() throws {
@@ -34,7 +34,7 @@ final class EnemyTraitsTests: XCTestCase {
             let sim = try NightSim.make(towers: towers)
             let id = sim.place(.skeleton, at: 180)
             sim.run(seconds: 2)
-            XCTAssertEqual(sim.enemy(id)!.hp, 988, accuracy: 0.2)
+            XCTAssertEqual(sim.enemy(id)!.hp, 952, accuracy: 0.8)
         }
     }
 
@@ -44,7 +44,7 @@ final class EnemyTraitsTests: XCTestCase {
         sim.tick()
         sim.run.lots[0] = nil
         sim.run(seconds: 10)
-        XCTAssertEqual(sim.enemy(id)!.hp, 982, accuracy: 0.2)
+        XCTAssertEqual(sim.enemy(id)!.hp, 928, accuracy: 0.8)
         XCTAssertTrue(sim.fires.isEmpty)
     }
 

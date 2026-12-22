@@ -28,8 +28,11 @@ struct DayView: View {
                     // Do lado oposto ao terreno, para não o tapar.
                     if GameMap.village.lots[selectedLot].x < GameMap.size.x / 2 { Spacer() }
                     LotPanel(session: session, lot: selectedLot) { self.selectedLot = nil }
+                        .id(selectedLot)
                     if GameMap.village.lots[selectedLot].x >= GameMap.size.x / 2 { Spacer() }
                 }
+                // Por baixo da barra do topo, para o ouro continuar à vista.
+                .padding(.top, 52)
             }
             if isPreviewing, let run = session.run, let wave = session.nextWave {
                 NightPreview(night: run.night, wave: wave, hasTowers: run.lots.contains { $0 != nil }) {
@@ -89,6 +92,8 @@ private struct LotPanel: View {
     let session: GameSession
     let lot: Int
     let onClose: () -> Void
+    /// Troca à espera de confirmação: perde os níveis e não se desfaz.
+    @State private var swapTarget: TowerKind?
 
     private var economy: Economy { session.economy }
 
@@ -112,6 +117,14 @@ private struct LotPanel: View {
         }
         .frame(width: 290)
         .background(Color(white: 0.1).opacity(0.95), in: RoundedRectangle(cornerRadius: 12))
+        .confirmationDialog(
+            "Trocar de torre? A nova começa no nível 1.",
+            isPresented: Binding(get: { swapTarget != nil }, set: { if !$0 { swapTarget = nil } }),
+            titleVisibility: .visible, presenting: swapTarget
+        ) { kind in
+            Button("Trocar por \(kind.nightName)", role: .destructive) { session.swap(lot: lot, to: kind) }
+            Button("Cancelar", role: .cancel) {}
+        }
     }
 
     private var title: String {
@@ -132,13 +145,13 @@ private struct LotPanel: View {
         Text("Trocar por (volta ao nível 1)").font(.subheadline).foregroundStyle(.secondary)
         ForEach(TowerKind.allCases.filter { $0 != tower.kind }, id: \.self) { kind in
             buildButton(kind, price: economy.buildCost(kind) - RunState.refund(for: tower)) {
-                session.swap(lot: lot, to: kind)
+                swapTarget = kind
             }
         }
     }
 
     @ViewBuilder private func buildButton(_ kind: TowerKind, price: Double, action: @escaping () -> Void) -> some View {
-        if session.profile.unlocked.contains(kind) {
+        if session.unlocked.contains(kind) {
             priceButton(kind.nightName, price: price, action: action)
         } else {
             GameButton(

@@ -128,19 +128,38 @@ final class GameSessionTests: XCTestCase {
         session.jump(toNight: 10, gold: 1e6)
         XCTAssertEqual(session.nextWave?.boss, .undeadKing)
         session.newRun()
-        XCTAssertEqual(session.profile.souls, 9)
         XCTAssertEqual(session.run?.night, 1)
     }
 
     func testBuyingUpgradesIsSaved() throws {
-        session.newRun()
-        session.jump(toNight: 10, gold: 0)
-        session.giveUp()
+        var rich = Profile()
+        rich.souls = 5
+        try SaveStore(directory: directory).save(rich, nil)
+        session = try open()
         XCTAssertTrue(session.buy(.startingGold))
         XCTAssertFalse(session.buy(.startingGold))
         session = try open()
         XCTAssertEqual(session.profile.level(.startingGold), 1)
         session.newRun()
         XCTAssertEqual(session.gold, 120)
+    }
+
+    func testJumpingToANightNeverTouchesTheRealProgress() throws {
+        session.newRun()
+        let before = session.profile
+        session.jump(toNight: 60, gold: 1e6)
+        XCTAssertEqual(session.unlocked, Set(TowerKind.allCases))
+        XCTAssertTrue(session.build(.cannon, lot: 0))
+        session = try open()
+        session.continueRun()
+        XCTAssertTrue(session.swap(lot: 0, to: .fireBarrels), "a partida de teste continua com tudo desbloqueado")
+        session.giveUp()
+        guard case .runOver(let over) = session.screen else { return XCTFail("\(session.screen)") }
+        XCTAssertEqual(over.souls, 0)
+        XCTAssertFalse(over.isRecord)
+        XCTAssertEqual(session.profile, before)
+        XCTAssertEqual(try open().profile, before)
+        session.newRun()
+        XCTAssertEqual(session.unlocked, [.archers])
     }
 }
