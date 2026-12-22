@@ -1,0 +1,5 @@
+.build/
+.superpowers/
+xcuserdata/
+DerivedData/
+.DS_Store
