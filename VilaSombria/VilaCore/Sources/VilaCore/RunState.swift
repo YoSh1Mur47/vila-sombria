@@ -12,7 +12,7 @@ public enum DayError: Error {
 /// Uma partida em curso. As ações abaixo só são permitidas de dia.
 public struct RunState: Codable, Equatable, Sendable {
     public static let lotCount = 8
-    public static let refundRate = 0.7
+    public static let refundPercent = 70.0
 
     public var night = 1
     public var gold: Double
@@ -68,7 +68,7 @@ public struct RunState: Codable, Equatable, Sendable {
     }
 
     public static func refund(for tower: Tower) -> Double {
-        (tower.goldSpent * refundRate).rounded(.down)
+        (tower.goldSpent * refundPercent / 100).rounded(.down)
     }
 
     mutating func earn(_ amount: Double) {
