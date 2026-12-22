@@ -12,12 +12,13 @@ public struct Enemy: Sendable {
     var abilityLeft = 0.0
     /// Terreno que o carniçal está a atacar e tempo que falta.
     var biting: (lot: Int, left: Double)?
+    var hasSilenced = false
 }
 
 public enum NightEvent: Equatable, Sendable {
     case spawned(Int), died(Int), reachedBell(Int), raised(Int)
     case shot(lot: Int, target: Vec2)
-    case villagerDied(lot: Int), powerUsed(lot: Int), silenced(lot: Int)
+    case villagerDied(lot: Int), powerUsed(lot: Int), silenced(lot: Int), burned(lot: Int)
 }
 
 public enum NightOutcome: Sendable { case won, lost }
@@ -40,11 +41,16 @@ public final class NightSim {
     var reload = Array(repeating: 0.0, count: RunState.lotCount)
     /// Tempo até o poder de cada terreno voltar a estar pronto.
     var powerReload = Array(repeating: 0.0, count: RunState.lotCount)
+    /// Tempo que falta sem poder (rei) e sem disparar (dragão).
+    var silenceLeft = Array(repeating: 0.0, count: RunState.lotCount)
+    var burnLeft = Array(repeating: 0.0, count: RunState.lotCount)
+    var villagersLost = 0
     var events: [NightEvent] = []
     public internal(set) var fires: [Fire] = []
     var corpses: [Corpse] = []
     private var nextSpawn = 0
     private var nextID = 0
+    private var spawnRoute = Route.main
 
     public init(run: RunState, profile: Profile, balance: Balance, map: GameMap, wave: Wave) {
         self.run = run
@@ -88,7 +94,7 @@ public final class NightSim {
         nextID += 1
         enemies.append(Enemy(
             id: nextID, kind: kind, route: route, hp: hp, maxHP: hp, distance: distance,
-            speed: economy.balance.enemies[kind]!.speed, abilityLeft: Self.abilityInterval(kind)
+            speed: economy.balance.enemies[kind]!.speed * (wave.rule == .bloodMoon ? 1.3 : 1), abilityLeft: Self.abilityInterval(kind)
         ))
         return nextID
     }
@@ -97,7 +103,9 @@ public final class NightSim {
         while nextSpawn < wave.spawns.count, wave.spawns[nextSpawn].time <= time, enemies.count < Self.maxAlive {
             let kind = wave.spawns[nextSpawn].kind
             nextSpawn += 1
-            events.append(.spawned(addEnemy(kind, hp: economy.enemyHP(kind, night: run.night))))
+            if kind == .giant { spawnRoute = .giant }
+            events.append(.spawned(addEnemy(kind, hp: economy.enemyHP(kind, night: run.night), route: spawnRoute)))
+            if kind == .undeadKing { (0..<villagersLost).forEach { _ in raiseVillager() } }
         }
     }
 
@@ -121,7 +129,7 @@ public final class NightSim {
         for enemy in enemies where enemy.hp <= 0 {
             events.append(.died(enemy.id))
             if enemy.isRaised { continue }
-            run.earn(economy.enemyGold(enemy.kind, night: run.night))
+            run.earn(economy.enemyGold(enemy.kind, night: run.night) * (wave.rule == .bloodMoon ? 1.5 : 1))
             run.score += 10 * run.night * (enemy.kind.isBoss ? 10 : 1)
             if enemy.kind.isBoss { run.bossesKilled += 1 }
             if enemy.kind == .skeleton {

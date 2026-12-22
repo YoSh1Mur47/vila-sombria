@@ -9,7 +9,10 @@ extension NightSim {
     @discardableResult
     public func activatePower(lot: Int) -> Bool {
         guard outcome == nil, let tower = run.lots[lot], powerReload[lot] <= 0,
-              let target = target(lot: lot, range: range(of: tower)) else { return false }
+              !isSilenced(lot: lot), !isBurned(lot: lot) else { return false }
+        // O dragão não arde nem para: sozinho, não serve de alvo a estes dois poderes.
+        let skippingDragon = tower.kind == .fireBarrels || tower.kind == .holyLight
+        guard let target = target(lot: lot, range: range(of: tower), skippingDragon: skippingDragon) else { return false }
         powerReload[lot] = powerCooldown(of: tower)
         events.append(.powerUsed(lot: lot))
 
@@ -44,7 +47,7 @@ extension NightSim {
     }
 
     private func stun(around center: Vec2, radius: Double, seconds: Double) {
-        for i in enemies.indices where position(of: enemies[i]).distance(to: center) <= radius {
+        for i in enemies.indices where enemies[i].kind != .dragon && position(of: enemies[i]).distance(to: center) <= radius {
             let time = enemies[i].kind.isBoss ? seconds / 2 : seconds
             enemies[i].stunLeft = max(enemies[i].stunLeft, time)
         }

@@ -30,7 +30,11 @@ extension NightSim {
     static let raiseReach = 100.0
 
     static func abilityInterval(_ kind: EnemyKind) -> Double {
-        kind == .necromancer ? 5 : 0
+        switch kind {
+        case .necromancer: 5
+        case .dragon: 6
+        default: 0
+        }
     }
 
     /// O carniçal para junto da primeira torre com aldeão até o matar.
@@ -53,14 +57,18 @@ extension NightSim {
     func killVillager(lot: Int) {
         run.lots[lot]?.hasVillager = false
         events.append(.villagerDied(lot: lot))
+        villagersLost += 1
+        raiseVillager()
     }
 
     func useAbilities() {
+        silenceWhenKingIsHalfDead()
         for i in enemies.indices where enemies[i].stunLeft <= 0 && Self.abilityInterval(enemies[i].kind) > 0 {
             enemies[i].abilityLeft -= Self.step
             guard enemies[i].abilityLeft <= 1e-9 else { continue }
             enemies[i].abilityLeft = Self.abilityInterval(enemies[i].kind)
-            if enemies[i].kind == .necromancer { raiseCorpse(near: position(of: enemies[i])) }
+            let spot = position(of: enemies[i])
+            if enemies[i].kind == .dragon { burnTower(near: spot) } else { raiseCorpse(near: spot) }
         }
     }
 

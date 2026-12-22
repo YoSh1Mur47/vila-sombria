@@ -1,6 +1,6 @@
 extension NightSim {
     func range(of tower: Tower) -> Double {
-        economy.balance.towers[tower.kind]!.range
+        economy.balance.towers[tower.kind]!.range * (wave.rule == .fog ? 0.75 : 1)
     }
 
     func damage(of tower: Tower) -> Double {
@@ -8,9 +8,9 @@ extension NightSim {
     }
 
     /// O inimigo ao alcance que está mais perto do sino.
-    func target(lot: Int, range: Double) -> Int? {
+    func target(lot: Int, range: Double, skippingDragon: Bool = false) -> Int? {
         enemies.indices
-            .filter { enemies[$0].hp > 0 && position(of: enemies[$0]).distance(to: map.lots[lot]) <= range }
+            .filter { enemies[$0].hp > 0 && !(skippingDragon && enemies[$0].kind == .dragon) && position(of: enemies[$0]).distance(to: map.lots[lot]) <= range }
             .min { remaining(enemies[$0]) < remaining(enemies[$1]) }
     }
 
@@ -18,8 +18,11 @@ extension NightSim {
         for lot in run.lots.indices {
             reload[lot] = max(0, reload[lot] - Self.step)
             powerReload[lot] = max(0, powerReload[lot] - Self.step)
-            guard let tower = run.lots[lot], reload[lot] <= 0,
-                  let target = target(lot: lot, range: range(of: tower)) else { continue }
+            silenceLeft[lot] = max(0, silenceLeft[lot] - Self.step)
+            burnLeft[lot] = max(0, burnLeft[lot] - Self.step)
+            guard let tower = run.lots[lot], reload[lot] <= 0, burnLeft[lot] <= 0,
+                  let target = target(lot: lot, range: range(of: tower), skippingDragon: tower.kind == .fireBarrels)
+            else { continue }
             reload[lot] = economy.balance.towers[tower.kind]!.interval
             events.append(.shot(lot: lot, target: position(of: enemies[target])))
             attack(with: tower, target: target)
@@ -51,7 +54,7 @@ extension NightSim {
 
     /// Fogos sobrepostos não somam: conta só o mais forte.
     func burn() {
-        for i in enemies.indices {
+        for i in enemies.indices where enemies[i].kind != .dragon {
             let spot = position(of: enemies[i])
             let strongest = fires.filter { $0.center.distance(to: spot) <= $0.radius }.map(\.damagePerSecond).max()
             if let strongest { hit(i, strongest * Self.step, from: .fireBarrels) }
