@@ -5,6 +5,8 @@ public struct Enemy: Sendable {
     public let kind: EnemyKind
     public let route: Route
     public internal(set) var hp, maxHP, distance, speed: Double
+    /// Posição no mapa, atualizada sempre que anda.
+    public internal(set) var spot: Vec2
     public internal(set) var stunLeft = 0.0
     /// Levantado dos mortos: não volta a levantar-se nem dá ouro ou pontos.
     public internal(set) var isRaised = false
@@ -81,7 +83,7 @@ public final class NightSim {
     }
 
     public func position(of enemy: Enemy) -> Vec2 {
-        path(enemy.route).position(at: enemy.distance)
+        enemy.spot
     }
 
     /// Distância que falta até ao sino.
@@ -94,7 +96,8 @@ public final class NightSim {
         nextID += 1
         enemies.append(Enemy(
             id: nextID, kind: kind, route: route, hp: hp, maxHP: hp, distance: distance,
-            speed: economy.balance.enemies[kind]!.speed * (wave.rule == .bloodMoon ? 1.3 : 1), abilityLeft: Self.abilityInterval(kind)
+            speed: economy.balance.enemies[kind]!.speed * (wave.rule == .bloodMoon ? 1.3 : 1),
+            spot: path(route).position(at: distance), abilityLeft: Self.abilityInterval(kind)
         ))
         return nextID
     }
@@ -117,6 +120,7 @@ public final class NightSim {
             }
             if stopsToBite(i) { continue }
             enemies[i].distance += enemies[i].speed * Self.step
+            enemies[i].spot = path(enemies[i].route).position(at: enemies[i].distance)
         }
         for enemy in enemies where remaining(enemy) <= 0 && enemy.hp > 0 {
             run.bellLives = enemy.kind.isBoss ? 0 : max(0, run.bellLives - 1)

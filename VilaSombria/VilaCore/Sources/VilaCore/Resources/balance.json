@@ -5,8 +5,8 @@
   "growth": {
     "damage": 1.1,
     "upgradeCost": 1.16,
-    "enemyHP": 1.13,
-    "gold": 1.1
+    "enemyHP": 1.11,
+    "gold": 1.11
   },
   "towers": {
     "archers": {
@@ -93,19 +93,19 @@
       "firstNight": 12
     },
     "undeadKing": {
-      "hp": 1500,
+      "hp": 900,
       "speed": 22,
       "gold": 150,
       "firstNight": 10
     },
     "giant": {
-      "hp": 2200,
+      "hp": 300,
       "speed": 20,
       "gold": 200,
       "firstNight": 20
     },
     "dragon": {
-      "hp": 1800,
+      "hp": 400,
       "speed": 34,
       "gold": 250,
       "firstNight": 30

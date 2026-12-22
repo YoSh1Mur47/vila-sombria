@@ -9,9 +9,18 @@ extension NightSim {
 
     /// O inimigo ao alcance que está mais perto do sino.
     func target(lot: Int, range: Double, skippingDragon: Bool = false) -> Int? {
-        enemies.indices
-            .filter { enemies[$0].hp > 0 && !(skippingDragon && enemies[$0].kind == .dragon) && position(of: enemies[$0]).distance(to: map.lots[lot]) <= range }
-            .min { remaining(enemies[$0]) < remaining(enemies[$1]) }
+        let spot = map.lots[lot]
+        var best: Int?
+        var bestRemaining = Double.infinity
+        for i in enemies.indices where enemies[i].hp > 0 {
+            if skippingDragon, enemies[i].kind == .dragon { continue }
+            let left = remaining(enemies[i])
+            if left < bestRemaining, enemies[i].spot.distance(to: spot) <= range {
+                best = i
+                bestRemaining = left
+            }
+        }
+        return best
     }
 
     func fireTowers() {
